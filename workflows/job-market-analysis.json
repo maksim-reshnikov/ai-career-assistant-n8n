@@ -1,0 +1,160 @@
+{
+  "name": "My workflow 44",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 9
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        32,
+        -32
+      ],
+      "id": "0c907562-0e20-43b7-a790-aeffa06e529d",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.hh.ru/vacancies?text=Data+Scientist&area=1&per_page=5&period=7",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        256,
+        -32
+      ],
+      "id": "6def4227-d33e-4087-b408-2a28e1597b5b",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        176
+      ],
+      "id": "f033d312-e015-4475-91f9-e45c9b423dcd",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "6nN9LL437x7FJCfM",
+          "name": "OpenAi account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.items }}",
+        "options": {
+          "systemMessage": "Ты карьерный ассистент, который должен обработать полученные данные и выдать дайджест. Также приводи навыки, описанные в вакансии, к единому нормативному виду: python/питон -> python.\nФорма/сценарий дайджеста должна выглядеть так:\n\nНа этой неделе я спарсил N свежих вакансий по выбранному тобой направлению. Самыми популярными являются следующие требования:\n\nтребование 1: количество раз (число!)\n\nтребование 2: количество раз\n\nтребование 3: количество раз\n\n…\n\n"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        480,
+        -32
+      ],
+      "id": "3c85a67c-e4a1-49e0-b417-1981ca27b9f4",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "chatId": "-1003620907143",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        832,
+        -32
+      ],
+      "id": "08fb23b9-1a8f-4f01-941b-84331c2e053f",
+      "name": "Telegram",
+      "webhookId": "a23059e7-8089-4c2a-b195-f94e929b22ca",
+      "credentials": {
+        "telegramApi": {
+          "id": "7FcvUnoPHyOvHsu2",
+          "name": "Telegram account 4"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "66cafab5-3765-4014-acb8-f2b08841e759",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f640fd0877400991a5c24f9a78f2ed2c3e197b7124bba069f7cfa23c89429dbf"
+  },
+  "id": "Str82nJnqM1FRHa1",
+  "tags": []
+}

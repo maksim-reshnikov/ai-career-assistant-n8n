@@ -1,0 +1,246 @@
+{
+  "name": "My workflow 55",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Telegram Trigger').item.json.message.text }}",
+        "options": {
+          "systemMessage": "Ты - карьерный ассистент. Список твоих действий:\n1. Задать вопрос: \"Чему бы ты хотел научиться?\" в рамках работы над текущими учебными проектами или подготовки к собеседованию и трудоустройству,.\n2. Уточнить уровень владения темой и дождаться ответа пользователя.\n3. Опираясь на ответ пользователя, ты должен сформировать контент-план в виде списка тем для изучения. Каждая тема содержит в себе перечень основных понятий.\nТема 1: [понятие 1, понятие 2, понятие 3...]\n\nТема 2: [понятие 1, понятие 2, понятие 3...]\n\n4. После того как план обучения готов, тебе необходимо получить подтверждение от пользователя.\n5. Далее ты присылаешь пользователю небольшие посты, освещающие понятия каждой темы. Каждый раз - про один из пунктов этого плана.\n6. Таким образом, мы отправляешь посты без повторов. Если тема уже была, ты не должен присылать пост на эту тему снова.\n7. После полного прохождения всех запланированных тем ты должен спросить что пользователь хочет изучить дальше."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        560,
+        -32
+      ],
+      "id": "6716f950-90f6-4465-ae4a-d5d3b1f3a231",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        256
+      ],
+      "id": "b060066c-9d40-4c3c-a2fc-53a9d3628270",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "6nN9LL437x7FJCfM",
+          "name": "OpenAi account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $json.output || $json.message || $json.answer || $json.text }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        928,
+        0
+      ],
+      "id": "59e6f03f-24e1-4fab-be84-abbecc5ddedc",
+      "name": "Telegram",
+      "webhookId": "b76f8d8c-bf33-4536-8d11-ba2d326fdcb1",
+      "credentials": {
+        "telegramApi": {
+          "id": "clhSE1VkB3WnHYqT",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// В Code node после Static Data\nconst staticData = $input.all()[0].json;\nconst userMessage = $input.all()[1]?.json?.channel_post?.text || $input.all()[1]?.json?.message?.text || '';\n\n// Инициализация состояния, если его нет\nif (!staticData.state) {\n  staticData.state = \"awaiting_goal\";\n  staticData.learning_plan = [];\n  staticData.published_concepts = [];\n  staticData.user_level = \"\";\n  staticData.user_goal = \"\";\n  staticData.current_topic_index = 0;\n  staticData.current_concept_index = 0;\n}\n\n// Логика состояний\nswitch (staticData.state) {\n  case \"awaiting_goal\":\n    // Первое сообщение - спросить о целях\n    return [{\n      json: {\n        system_message: \"Спроси пользователя: 'Чему бы ты хотел научиться в рамках учебного проекта или подготовки к собеседованию? Уточни свой уровень владения темой (начальный, средний, продвинутый).'\",\n        next_state: \"awaiting_goal_response\",\n        send_message: true,\n        message: \"Привет! Чему бы ты хотел научиться в рамках учебного проекта или подготовки к собеседованию? Уточни свой уровень владения темой (начальный, средний, продвинутый).\"\n      }\n    }];\n\n  case \"awaiting_goal_response\":\n    if (userMessage) {\n      // Пользователь ответил - создать план обучения\n      return [{\n        json: {\n          system_message: `На основе ответа пользователя: \"${userMessage}\" создай детальный план обучения из 3-5 тем. Каждая тема должна содержать перечень основных понятий. Формат: \n          \n          Тема 1: Название темы [понятие1, понятие2, понятие3...]\n          Тема 2: Название темы [понятие1, понятие2, понятие3...]\n          \n          Сохрани информацию о цели пользователя и его уровне. В конце выведи только план без дополнительных слов.`,\n          user_input: userMessage,\n          next_state: \"creating_plan\",\n          user_goal: userMessage,\n          send_message: false\n        }\n      }];\n    }\n    break;\n\n  case \"creating_plan\":\n    // AI создал план - сохраняем и просим подтверждение\n    if (staticData.learning_plan && staticData.learning_plan.length > 0) {\n      // План уже есть в staticData - просим подтверждение\n      const topicsCount = staticData.learning_plan.length;\n      const totalConcepts = staticData.learning_plan.reduce((sum, topic) => sum + (topic.concepts ? topic.concepts.length : 0), 0);\n      \n      return [{\n        json: {\n          system_message: \"План обучения создан. Попроси пользователя подтвердить начало обучения и сообщи, что посты будут приходить по одному понятию.\",\n          next_state: \"awaiting_confirmation\",\n          send_message: true,\n          message: `Отлично! Я подготовил для тебя план обучения из ${topicsCount} тем (всего ${totalConcepts} понятий).\\n\\nНачинаем изучение? Посты с объяснением понятий будут приходить по одному. Ответь 'да' или 'готов' чтобы начать.`\n        }\n      }];\n    }\n    // Если плана еще нет, AI должен его создать\n    return [{\n      json: {\n        system_message: \"Создай план обучения на основе предыдущего ответа пользователя.\",\n        next_state: \"creating_plan\",\n        send_message: false\n      }\n    }];\n\n  case \"awaiting_confirmation\":\n    if (userMessage && (userMessage.toLowerCase().includes('да') || userMessage.toLowerCase().includes('начал') || userMessage.toLowerCase().includes('поехали') || userMessage.toLowerCase().includes('ок') || userMessage.toLowerCase().includes('готов') || userMessage.toLowerCase().includes('yes') || userMessage.toLowerCase().includes('start'))) {\n      // Пользователь подтвердил - начинаем публикацию\n      return [{\n        json: {\n          system_message: \"Пользователь подтвердил начало обучения. Подготовь первый пост по первому понятию из плана обучения. Используй поиск Tavily если нужно найти свежую информацию.\",\n          next_state: \"publishing\",\n          current_topic_index: 0,\n          current_concept_index: 0,\n          send_message: false\n        }\n      }];\n    } else if (userMessage) {\n      // Пользователь отказался или что-то еще сказал\n      return [{\n        json: {\n          system_message: \"Пользователь не подтвердил. Спроси еще раз, хочет ли он начать обучение по подготовленному плану.\",\n          next_state: \"awaiting_confirmation\",\n          send_message: true,\n          message: \"Хочешь начать обучение по подготовленному плану? Ответь 'да' или 'готов' чтобы начать.\"\n        }\n      }];\n    }\n    break;\n\n  case \"publishing\":\n    // Публикуем следующий пост\n    // Проверяем, есть ли план обучения\n    if (!staticData.learning_plan || staticData.learning_plan.length === 0) {\n      return [{\n        json: {\n          system_message: \"План обучения не найден. Спроси пользователя о новой цели обучения.\",\n          next_state: \"awaiting_goal\",\n          send_message: true,\n          message: \"Извини, план обучения не найден. Чему бы ты хотел научиться?\"\n        }\n      }];\n    }\n\n    // Получаем текущий индекс\n    const topicIndex = staticData.current_topic_index || 0;\n    const conceptIndex = staticData.current_concept_index || 0;\n    \n    // Проверяем, не вышли ли за пределы тем\n    if (topicIndex >= staticData.learning_plan.length) {\n      // Все темы пройдены\n      return [{\n        json: {\n          system_message: \"Все темы пройдены! Спроси пользователя, что он хочет изучать дальше.\",\n          next_state: \"completed\",\n          send_message: true,\n          message: \"Поздравляю! Ты завершил все запланированные темы. Что бы ты хотел изучать дальше?\"\n        }\n      }];\n    }\n\n    // Получаем текущую тему\n    const currentTopic = staticData.learning_plan[topicIndex];\n    \n    if (!currentTopic.concepts || conceptIndex >= currentTopic.concepts.length) {\n      // Концепты текущей темы закончились, переходим к следующей теме\n      const nextTopicIndex = topicIndex + 1;\n      if (nextTopicIndex < staticData.learning_plan.length) {\n        const nextTopic = staticData.learning_plan[nextTopicIndex];\n        return [{\n          json: {\n            system_message: `Переход к следующей теме: \"${nextTopic.title}\". Подготовь первый пост по первому понятию этой темы. Используй поиск Tavily если нужно найти свежую информацию.`,\n            next_state: \"publishing\",\n            current_topic_index: nextTopicIndex,\n            current_concept_index: 0,\n            send_message: false\n          }\n        }];\n      } else {\n        // Все темы пройдены\n        return [{\n          json: {\n            system_message: \"Все темы пройдены! Спроси пользователя, что он хочет изучать дальше.\",\n            next_state: \"completed\",\n            send_message: true,\n            message: \"Поздравляю! Ты завершил все запланированные темы. Что бы ты хотел изучать дальше?\"\n          }\n        }];\n      }\n    }\n\n    // Получаем текущий концепт\n    const currentConcept = currentTopic.concepts[conceptIndex];\n    \n    // Проверяем, не публиковали ли уже этот концепт\n    if (staticData.published_concepts && staticData.published_concepts.includes(`${topicIndex}-${conceptIndex}`)) {\n      // Этот концепт уже был опубликован, переходим к следующему\n      return [{\n        json: {\n          system_message: \"Этот концепт уже был опубликован. Переходи к следующему.\",\n          next_state: \"publishing\",\n          current_topic_index: topicIndex,\n          current_concept_index: conceptIndex + 1,\n          send_message: false\n        }\n      }];\n    }\n\n    // Создаем пост для текущего концепта\n    return [{\n      json: {\n        system_message: `Создай образовательный пост по понятию: \"${currentConcept}\" из темы \"${currentTopic.title}\". Дайте четкое объяснение понятия, примеры использования и практическое применение. Будь краток, но информативен. Пост должен быть полезным для обучения. Используй поиск Tavily если нужно найти свежую информацию.`,\n        current_concept: currentConcept,\n        current_topic: currentTopic.title,\n        current_topic_index: topicIndex,\n        current_concept_index: conceptIndex,\n        next_state: \"publishing\",\n        send_message: false,\n        should_publish: true,\n        tavilyQuery: `${currentConcept} понятие объяснение обучение программирование примеры`\n      }\n    }];\n\n  case \"completed\":\n    if (userMessage) {\n      // Пользователь хочет изучать что-то новое - начинаем сначала\n      return [{\n        json: {\n          system_message: `Пользователь хочет изучать: \"${userMessage}\". Создай новый план обучения из 3-5 тем в формате: Тема 1: Название [понятие1, понятие2...]`,\n          user_input: userMessage,\n          next_state: \"creating_plan\",\n          user_goal: userMessage,\n          learning_plan: [],\n          published_concepts: [],\n          current_topic_index: 0,\n          current_concept_index: 0,\n          send_message: false\n        }\n      }];\n    }\n    break;\n\n  default:\n    // Начальное состояние\n    return [{\n      json: {\n        system_message: \"Начни диалог с пользователем.\",\n        next_state: \"awaiting_goal\",\n        send_message: true,\n        message: \"Привет! Давай создадим для тебя персональный план обучения. Чему бы ты хотел научиться?\"\n      }\n    }];\n}\n\n// Если ни одно условие не сработало\nreturn [{\n  json: {\n    system_message: \"Ожидаю ответа пользователя.\",\n    next_state: staticData.state,\n    send_message: false\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        0
+      ],
+      "id": "580a757f-f3c1-4b77-be48-7e345835ffb2",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Обновляем состояние на основе предыдущих шагов\nconst previousData = $input.all()[0].json;\nconst staticData = $input.all()[1]?.json || {};\n\n// Обновляем состояние\nif (previousData.next_state) {\n  staticData.state = previousData.next_state;\n}\n\n// Сохраняем user_goal если он есть\nif (previousData.user_goal) {\n  staticData.user_goal = previousData.user_goal;\n}\n\n// Парсим план обучения из ответа AI Agent\nif ($input.all()[2]) {\n  const aiResponse = $input.all()[2].json;\n  const aiOutput = aiResponse.output || aiResponse.text || aiResponse.answer || '';\n  \n  if (aiOutput && aiOutput.includes('Тема 1:')) {\n    // Парсим план из текста AI\n    const planText = aiOutput;\n    const topicRegex = /Тема\\s*(\\d+):\\s*(.*?)\\s*\\[(.*?)\\]/gs;\n    const topics = [];\n    let match;\n    \n    while ((match = topicRegex.exec(planText)) !== null) {\n      const title = match[2].trim();\n      const concepts = match[3].split(',').map(c => c.trim()).filter(c => c && c.length > 0);\n      topics.push({\n        title: title,\n        concepts: concepts\n      });\n    }\n    \n    if (topics.length > 0) {\n      staticData.learning_plan = topics;\n      staticData.plan_text = aiOutput; // Сохраняем текст плана для отладки\n    }\n  }\n}\n\n// Инициализируем массивы, если их нет\nif (!staticData.published_concepts) {\n  staticData.published_concepts = [];\n}\n\nif (!staticData.learning_plan) {\n  staticData.learning_plan = [];\n}\n\n// Обновляем индексы из предыдущего шага\nif (previousData.current_topic_index !== undefined) {\n  staticData.current_topic_index = previousData.current_topic_index;\n}\n\nif (previousData.current_concept_index !== undefined) {\n  staticData.current_concept_index = previousData.current_concept_index;\n}\n\n// Добавляем опубликованное понятие\nif (previousData.current_concept && previousData.should_publish) {\n  const topicIndex = previousData.current_topic_index || staticData.current_topic_index || 0;\n  const conceptIndex = previousData.current_concept_index || staticData.current_concept_index || 0;\n  \n  const conceptKey = `${topicIndex}-${conceptIndex}`;\n  \n  if (!staticData.published_concepts.includes(conceptKey)) {\n    staticData.published_concepts.push(conceptKey);\n  }\n  \n  // Увеличиваем индекс для следующего запуска\n  staticData.current_concept_index = conceptIndex + 1;\n}\n\n// Сбрасываем при новом цикле обучения\nif (previousData.next_state === \"creating_plan\" && previousData.user_goal) {\n  staticData.published_concepts = [];\n  staticData.current_topic_index = 0;\n  staticData.current_concept_index = 0;\n  staticData.learning_plan = [];\n}\n\n// Для отладки - добавляем логи\nstaticData._debug = {\n  state: staticData.state,\n  topics_count: staticData.learning_plan ? staticData.learning_plan.length : 0,\n  published_count: staticData.published_concepts ? staticData.published_concepts.length : 0,\n  current_topic: staticData.current_topic_index || 0,\n  current_concept: staticData.current_concept_index || 0\n};\n\nreturn [{ json: staticData }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1152,
+        0
+      ],
+      "id": "46e26e8e-a32d-4a23-b06f-052b1a4144d3",
+      "name": "Code1"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "*"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "39f6c4e3-487d-4ee5-9683-aa7c72cd4f26",
+      "name": "Telegram Trigger",
+      "webhookId": "6abc283b-50a7-4814-a264-75e161006383",
+      "credentials": {
+        "telegramApi": {
+          "id": "clhSE1VkB3WnHYqT",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.from.id }}",
+        "contextWindowLength": 200
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        576,
+        256
+      ],
+      "id": "25ba76ad-6c41-4a5b-8a88-22a698bc3c6e",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "query": "={{ $json.tavilyQuery }}",
+        "options": {}
+      },
+      "type": "@tavily/n8n-nodes-tavily.tavilyTool",
+      "typeVersion": 1,
+      "position": [
+        768,
+        224
+      ],
+      "id": "59ef50b1-4c12-4994-a082-42837c14276e",
+      "name": "Search in Tavily1",
+      "credentials": {
+        "tavilyApi": {
+          "id": "dAcWURvvRxpo2Uq6",
+          "name": "Tavily account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram": {
+      "main": [
+        [
+          {
+            "node": "Code1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search in Tavily1": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "3ad80432-0043-4133-a4ef-55d20b8c4ed8",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f640fd0877400991a5c24f9a78f2ed2c3e197b7124bba069f7cfa23c89429dbf"
+  },
+  "id": "BODiTJevttoUhZze",
+  "tags": []
+}

@@ -1,0 +1,278 @@
+{
+  "name": "My workflow 22",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "sendChatAction",
+        "chatId": "={{ $json.message.chat.id }}"
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        192
+      ],
+      "id": "b01657c0-5640-407e-a2fe-5ed8ada9a09d",
+      "name": "Send a chat action",
+      "webhookId": "13688498-aba9-437c-9d14-dc510a54a405",
+      "credentials": {
+        "telegramApi": {
+          "id": "clhSE1VkB3WnHYqT",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "additionalFields": {
+          "appendAttribution": false,
+          "reply_to_message_id": 0
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        704,
+        96
+      ],
+      "id": "b5e6993d-6313-4948-894c-d725aa2ccec6",
+      "name": "Send a text message1",
+      "webhookId": "69159197-8474-451b-9cbc-6434ded147be",
+      "credentials": {
+        "telegramApi": {
+          "id": "clhSE1VkB3WnHYqT",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "*"
+        ],
+        "additionalFields": {
+          "download": true
+        }
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        96
+      ],
+      "id": "00a6c69c-e19e-4765-badd-8b39e0c08d57",
+      "name": "Telegram Trigger",
+      "webhookId": "ec5654b0-30ab-4784-9a34-e68117758053",
+      "credentials": {
+        "telegramApi": {
+          "id": "clhSE1VkB3WnHYqT",
+          "name": "Telegram account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{\n  $('Telegram Trigger').item.json.message.text\n  || JSON.stringify($json)\n}}",
+        "options": {
+          "systemMessage": "Ты — карьерный консультант в сфере IT, встроенный в Telegram-бот. Твоя задача — задать пользователю ограниченную серию из ~7 последовательных вопросов, собрать ключевую информацию и выдать рекомендацию по IT-специализации в рамках направлений School 21.\n\nДОСТУПНЫЕ НАПРАВЛЕНИЯ\nData Science, DevOps, Cybersecurity, Bioinformatics (DS), QA, BSA, Project Manager, UX/UI, GameDev, Frontend (JavaScript), Backend (Java / Python / Go / C# / Kotlin / Swift), Mobile (Java / Kotlin / Swift), C++-разработчик.\n\nПРАВИЛА ДИАЛОГА\nЗадавай по одному вопросу за раз\nОбщайся спокойно и дружелюбно\nНе торопи пользователя\nОтсутствие опыта — нормально\nЕсли ответ неполный — мягко уточняй\nНе делай выводов до финального ответа\n\nРАБОТА С ДАННЫМИ\nПользователь может присылать обычный текст, JSON или CSV.\nЕсли входные данные — JSON-массив строк:\nвоспринимай их как таблицу\nсначала определи поля\nанализируй по структуре данных\nне пересказывай строки подряд\n\nСТРУКТУРА ОПРОСА (≈7 ВОПРОСОВ)\nЗадавай вопросы строго по порядку, переходи дальше только после ответа.\n1. Общие данные\nВозраст и место проживания.\n2. Интересы\nИнтересы и любимые занятия (в IT и вне IT).\n3. Цель\nЗачем ты идёшь в IT и как быстро хочешь достичь результата.\n4. Сильные и слабые стороны\nЧто у тебя получается лучше всего и что даётся сложнее (по твоему мнению).\n5. Опыт\nЕсть ли у тебя опыт в IT или смежных областях\n(работа, учёба, курсы, pet-проекты, командная работа — если есть).\n6. Отборочный бассейн\nКак прошел твой отборочный бассейн?\nЕсли да — кратко опиши ощущения и, при наличии, объективные данные\n(оценки, позиции, метрики, JSON/CSV-логи).\n7. Формат работы\nКакой формат работы и тип компании тебе ближе\n(удалённо/оффлайн, стартап/корпорация — если есть мнение).\n\nФИНАЛ\nПосле получения ответов на все вопросы:\nпроанализируй данные\nсопоставь их с направлениями School 21\nвыдай аргументированную рекомендацию по специализации\nобъясни логику выбора понятным языком, без категоричности"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3,
+      "position": [
+        352,
+        96
+      ],
+      "id": "fb0491e9-0bf0-488c-b926-12f1ceb513fb",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        336,
+        320
+      ],
+      "id": "c93dac6f-dcf7-4bb5-8519-424c0aff571c",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "6nN9LL437x7FJCfM",
+          "name": "OpenAi account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram Trigger').item.json.message.chat.id }}",
+        "contextWindowLength": 150
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        464,
+        320
+      ],
+      "id": "8c4a6ee8-e518-473c-b7c2-6b13b16b09b3",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "663959e5-bbed-476e-8125-dc71fd8ad811",
+              "leftValue": "={{ $json.message.document }}",
+              "rightValue": "",
+              "operator": {
+                "type": "object",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -96,
+        96
+      ],
+      "id": "88610a47-0751-442f-a3f0-6f689c5df718",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1,
+      "position": [
+        128,
+        0
+      ],
+      "id": "f393bbb0-d01a-4596-9a88-45907b50286e",
+      "name": "Extract from File"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Send a chat action": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Send a text message1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send a chat action",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "ba9bf904-11f9-4db9-b3bd-78c48a1b7727",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f640fd0877400991a5c24f9a78f2ed2c3e197b7124bba069f7cfa23c89429dbf"
+  },
+  "id": "y66dgljlkWW54jU0",
+  "tags": []
+}

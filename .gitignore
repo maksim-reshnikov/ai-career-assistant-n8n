@@ -1,0 +1,29 @@
+# Credentials
+.env
+.env.*
+!.env.example
+credentials.json
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# n8n
+.n8n/
+database.sqlite
+database.sqlite-*
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+.idea/
+
+# System
+.DS_Store
+Thumbs.db

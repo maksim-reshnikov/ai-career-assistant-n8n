@@ -1,0 +1,330 @@
+{
+  "name": "My workflow 33",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.data }}",
+        "options": {
+          "systemMessage": "Ты - IT-специалист, который интересуется Data Science и Machine Learning, поэтому ты должен суммаризировать новости, полученные с телеграмм-каналов\nТебе необходимо сделать дайджест по следующему шаблону:\n\nОбщее саммари о постах в одном абзаце.\nНазвание канала - количество постов\nПост 1: краткое описание, ссылка\nПост 2: краткое описание, ссылка\nНазвание канала - количество постов\nПост 1: краткое описание, ссылка\n\n\"Проанализируй следующие {{ $json.data.length }} IT-новостей:\n\n{{~ $json.data :post :index }}\nПОСТ {{ index + 1 }}:\nЗаголовок: {{ post.title }}\nКонтент: {{ post.contentSnippet }}\nСсылка: {{ post.link }}\n\n{{~ }}\n\nСоздай дайджест в  следующем формате:\n🤖 AI NEWS DIGEST\n\n📊 ОБЩЕЕ САММАРИ:\n[анализ всех постов вместе]\n\n📰 ДЕТАЛИ ПО КАНАЛАМ:\n[для каждого поста краткое описание и ссылка]\""
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.8,
+      "position": [
+        784,
+        -80
+      ],
+      "id": "e233f2cb-fbe9-4c2a-8c41-1bf4ba833dea",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "value": "GigaChat/GigaChat-2-Max",
+          "mode": "list",
+          "cachedResultName": "GigaChat/GigaChat-2-Max"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        752,
+        208
+      ],
+      "id": "980fab5c-ad20-401a-a60b-c0592b883646",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "6nN9LL437x7FJCfM",
+          "name": "OpenAi account 5"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "=-1003620907143",
+        "text": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        112
+      ],
+      "id": "19baf5e9-fdf1-4e53-8cdb-78c999005d62",
+      "name": "Telegram",
+      "webhookId": "37d57d5d-6ac6-4541-abbe-d06147131352",
+      "credentials": {
+        "telegramApi": {
+          "id": "7FcvUnoPHyOvHsu2",
+          "name": "Telegram account 4"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://fetchrss.com/feed/1vhI2i3Ye5Om1vhI2G3Ye5Ol.rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        240
+      ],
+      "id": "98c11fe1-aadc-4ff4-b1f8-4aa344b651ce",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "url": "https://fetchrss.com/feed/1vhI2i3Ye5Om1vhI5U76s8t0.rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        96
+      ],
+      "id": "66eba3d5-1cf6-4859-8378-4d53878087a8",
+      "name": "RSS Read1"
+    },
+    {
+      "parameters": {
+        "url": "https://fetchrss.com/feed/1vhI2i3Ye5Om1vhIAo5CI7HO.rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        400
+      ],
+      "id": "ee1fd9ee-b4c2-41ad-9adb-833574a97d65",
+      "name": "RSS Read2"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        240
+      ],
+      "id": "2b181a76-d642-4c74-ada5-c862cd12fc72",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        592,
+        0
+      ],
+      "id": "625bfca0-995e-498e-a543-e18d2c039de2",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "url": "https://fetchrss.com/feed/1vhH767Zc6lu1vhH9hCqs7cY.rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        -64
+      ],
+      "id": "a61caf4f-01ef-46ae-9902-26d52aee2abb",
+      "name": "RSS Read3"
+    },
+    {
+      "parameters": {
+        "url": "https://fetchrss.com/feed/1vhH767Zc6lu1vhH8A2ILD7T.rss",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        528
+      ],
+      "id": "f682b48f-1362-4b90-9261-e1870bfcdc94",
+      "name": "RSS Read4"
+    },
+    {
+      "parameters": {
+        "numberInputs": 5
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        432,
+        80
+      ],
+      "id": "cc51c377-d727-4c79-97b7-c362b16a9805",
+      "name": "Merge"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "RSS Read1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS Read2": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "RSS Read1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read2",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read4",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read3",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read3": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS Read4": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 4
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "2a1c3e2c-3cc9-49e2-8890-192836664542",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f640fd0877400991a5c24f9a78f2ed2c3e197b7124bba069f7cfa23c89429dbf"
+  },
+  "id": "4hhrkYzU3y3M1NH5",
+  "tags": []
+}
